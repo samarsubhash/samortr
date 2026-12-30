@@ -22,16 +22,27 @@ export function useAutosave({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const versionRef = useRef<number>(initialVersion);
-  const seqRef = useRef<number>(0);
   const timerRef = useRef<number | null>(null);
   const pendingPayloadRef = useRef<UpdatePagePayload | null>(null);
+  const inFlightRef = useRef<boolean>(false);
   const mountedRef = useRef<boolean>(true);
+  const activePageIdRef = useRef<string>(pageId);
 
+  // Reset only when switching to a different page (never on our own version bump!)
   useEffect(() => {
+    if (activePageIdRef.current === pageId) {
+      if (initialVersion > versionRef.current) {
+        versionRef.current = initialVersion;
+      }
+      return;
+    }
+
+    activePageIdRef.current = pageId;
     versionRef.current = initialVersion;
     setStatus("idle");
     setErrorMessage(null);
     pendingPayloadRef.current = null;
+    inFlightRef.current = false;
     if (timerRef.current) {
       window.clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -49,7 +60,12 @@ export function useAutosave({
   // Warn user if leaving with unsaved changes
   useEffect(() => {
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (pendingPayloadRef.current !== null || status === "saving" || status === "error") {
+      if (
+        pendingPayloadRef.current !== null ||
+        inFlightRef.current ||
+        status === "saving" ||
+        status === "error"
+      ) {
         e.preventDefault();
         e.returnValue = "";
       }
@@ -59,31 +75,46 @@ export function useAutosave({
   }, [status]);
 
   const flushSave = useCallback(async () => {
+    // Serialize in-flight requests so concurrent edits never collide with 409
+    if (inFlightRef.current) return;
+
     const payload = pendingPayloadRef.current;
     if (!payload) return;
 
-    const mySeq = ++seqRef.current;
+    const requestPageId = pageId;
+    pendingPayloadRef.current = null;
+    inFlightRef.current = true;
     setStatus("saving");
     setErrorMessage(null);
 
     try {
-      const updated = await updatePageApi(pageId, {
+      const updated = await updatePageApi(requestPageId, {
         ...payload,
         expectedVersion: versionRef.current,
       });
 
-      // Ignore stale responses if a newer save has started
-      if (!mountedRef.current || mySeq !== seqRef.current) return;
+      inFlightRef.current = false;
+      if (!mountedRef.current || activePageIdRef.current !== requestPageId) return;
 
       versionRef.current = updated.version;
-      // Clear pending only if nothing newer was queued while saving
-      if (pendingPayloadRef.current === payload) {
-        pendingPayloadRef.current = null;
-      }
-      setStatus("saved");
       onSaved?.(updated);
+
+      // If newer edits arrived while saving, flush them right away with the new version
+      if (pendingPayloadRef.current !== null) {
+        setStatus("saving");
+        void flushSave();
+      } else {
+        setStatus("saved");
+      }
     } catch (err) {
-      if (!mountedRef.current || mySeq !== seqRef.current) return;
+      inFlightRef.current = false;
+      if (!mountedRef.current || activePageIdRef.current !== requestPageId) return;
+
+      // Preserve failed payload merged under any newer edits so retry never loses data
+      pendingPayloadRef.current = {
+        ...payload,
+        ...(pendingPayloadRef.current ?? {}),
+      };
 
       if (axios.isAxiosError(err) && err.response?.status === 409) {
         setStatus("conflict");
@@ -116,7 +147,7 @@ export function useAutosave({
   );
 
   const retry = useCallback(() => {
-    if (pendingPayloadRef.current) {
+    if (pendingPayloadRef.current && !inFlightRef.current) {
       void flushSave();
     }
   }, [flushSave]);
