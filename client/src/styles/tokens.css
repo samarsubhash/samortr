@@ -1,0 +1,104 @@
+/* ==========================================================================
+   Notely Design Tokens
+   Synthesized from:
+   - Warm Paper Bauhaus Monochrome (#F6F4EE, #E6E1D7, #BEB8AD, #777777, #333333, #111111)
+   - Tactile Widget UI (crisp ink borders, capsule pills, solid offset shadows)
+   - Obsidian Ink Dark Theme (#101114, #15161A, #1C1D23, #24252D, #30313A, #F4F4F5)
+   ========================================================================== */
+
+:root {
+  /* Light Theme — Warm Paper & Ink */
+  --bg-canvas: #f6f4ee;
+  --bg-sidebar: #ece8df;
+  --bg-surface: #ffffff;
+  --bg-surface-muted: #efebe2;
+  --bg-surface-elevated: #fdfcf9;
+  --bg-ink: #1a1b1e;
+  --bg-ink-hover: #2d2f34;
+
+  --text-primary: #111111;
+  --text-secondary: #5e5c57;
+  --text-muted: #777777;
+  --text-inverse: #f6f4ee;
+
+  --border-ink: #1e1f22;
+  --border-subtle: #d5cfc3;
+  --border-stone: #beb8ad;
+
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-soft: #ede9fe;
+
+  --danger: #dc2626;
+  --danger-soft: #fee2e2;
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+
+  /* Tactile Widget Elevation */
+  --shadow-card: 2px 3px 0px #1e1f22;
+  --shadow-card-sm: 1.5px 2px 0px #1e1f22;
+  --shadow-card-hover: 3px 4px 0px #1e1f22;
+  --shadow-pressed: 0px 0px 0px #1e1f22;
+
+  /* Typography */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+
+  /* Borders */
+  --border-width: 1.5px;
+
+  /* Layout */
+  --sidebar-width: 260px;
+  --topbar-height: 56px;
+
+  /* Transitions */
+  --transition-fast: 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --transition-base: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+[data-theme="dark"],
+.dark {
+  /* Dark Theme — Obsidian Ink & Tactile Matte */
+  --bg-canvas: #101114;
+  --bg-sidebar: #15161a;
+  --bg-surface: #1c1d23;
+  --bg-surface-muted: #18191e;
+  --bg-surface-elevated: #24252d;
+  --bg-ink: #f4f4f5;
+  --bg-ink-hover: #e4e4e7;
+
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #7e808a;
+  --text-inverse: #111113;
+
+  --border-ink: #464854;
+  --border-subtle: #2a2b34;
+  --border-stone: #30313a;
+
+  --accent: #8b5cf6;
+  --accent-hover: #a78bfa;
+  --accent-soft: rgba(139, 92, 246, 0.16);
+
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.15);
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.15);
+  --warning: #fbbf24;
+  --warning-soft: rgba(251, 191, 36, 0.15);
+
+  /* Dark Tactile Elevation */
+  --shadow-card: 2px 3px 0px #060608;
+  --shadow-card-sm: 1.5px 2px 0px #060608;
+  --shadow-card-hover: 3px 4px 0px #060608;
+  --shadow-pressed: 0px 0px 0px #060608;
+}

@@ -1,0 +1,163 @@
+/* ==========================================================================
+   Notely Tiptap Editor Typography
+   Tactile editorial styling for warm paper & obsidian ink themes
+   ========================================================================== */
+
+.notely-editor .tiptap {
+  outline: none;
+  min-height: 360px;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: var(--text-primary);
+}
+
+.notely-editor .tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--text-muted);
+  pointer-events: none;
+  height: 0;
+}
+
+.notely-editor .tiptap h1 {
+  font-size: 1.875rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  margin-top: 1.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.notely-editor .tiptap h2 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.notely-editor .tiptap h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+  margin-top: 1.25rem;
+  margin-bottom: 0.4rem;
+}
+
+.notely-editor .tiptap p {
+  margin: 0.55rem 0;
+}
+
+.notely-editor .tiptap ul,
+.notely-editor .tiptap ol {
+  padding-left: 1.5rem;
+  margin: 0.65rem 0;
+}
+
+.notely-editor .tiptap ul {
+  list-style-type: disc;
+}
+
+.notely-editor .tiptap ol {
+  list-style-type: decimal;
+}
+
+.notely-editor .tiptap ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.notely-editor .tiptap ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0.45rem 0;
+}
+
+.notely-editor .tiptap ul[data-type="taskList"] li > label {
+  margin-top: 0.35rem;
+  user-select: none;
+}
+
+.notely-editor .tiptap ul[data-type="taskList"] li > label input[type="checkbox"] {
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-ink);
+  background: var(--bg-surface);
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+  transition: background-color 140ms ease;
+}
+
+.notely-editor .tiptap ul[data-type="taskList"] li > label input[type="checkbox"]:checked {
+  background: var(--bg-ink);
+}
+
+.notely-editor .tiptap ul[data-type="taskList"] li > label input[type="checkbox"]:checked::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  border: solid var(--text-inverse);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) translateY(-1px);
+}
+
+.notely-editor .tiptap ul[data-type="taskList"] li[data-checked="true"] > div {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.notely-editor .tiptap blockquote {
+  border-left: 3px solid var(--border-ink);
+  background: var(--bg-surface-muted);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  padding: 0.65rem 1rem;
+  margin: 1rem 0;
+  color: var(--text-secondary);
+}
+
+.notely-editor .tiptap pre {
+  background: var(--bg-ink);
+  color: var(--text-inverse);
+  border: 1.5px solid var(--border-ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card-sm);
+  padding: 1rem 1.15rem;
+  margin: 1rem 0;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  line-height: 1.6;
+  overflow-x: auto;
+}
+
+.notely-editor .tiptap code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  background: var(--bg-surface-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 0.1rem 0.35rem;
+}
+
+.notely-editor .tiptap pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.notely-editor .tiptap hr {
+  border: none;
+  border-top: 1.5px solid var(--border-stone);
+  margin: 1.5rem 0;
+}
+
+.notely-editor .tiptap a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
