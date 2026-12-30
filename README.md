@@ -1,5 +1,7 @@
 # Samortr
 
+> **Live Demo:** [https://samortr.vercel.app](https://samortr.vercel.app) · **API Health:** [https://samortr-api.onrender.com/api/v1/health](https://samortr-api.onrender.com/api/v1/health) · **Demo Login:** `demo@notely.local` / `NotelyDev123` *(or create a new account)*
+
 A minimalist, tactile, Notion-inspired personal productivity workspace built with the **MERN stack** (`MongoDB`, `Express`, `React`, `Node.js`) and **TypeScript**.
 
 Designed around a warm-paper Bauhaus aesthetic (`#F6F4EE`, `#E6E1D7`, `#1E1F22`) with tactile ink borders, custom monochrome ink-cat illustrations, capsule gauges, and a matching obsidian dark mode (`#101114`).
