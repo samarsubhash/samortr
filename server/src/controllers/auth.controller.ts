@@ -23,7 +23,7 @@ function setSessionCookies(res: Response, userId: string) {
   res.cookie(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
     secure: env.COOKIE_SECURE,
-    sameSite: "strict",
+    sameSite: env.COOKIE_SAME_SITE,
     maxAge: COOKIE_MAX_AGE_MS,
     path: "/",
   });
@@ -31,7 +31,7 @@ function setSessionCookies(res: Response, userId: string) {
   res.cookie(CSRF_COOKIE_NAME, csrfToken, {
     httpOnly: false,
     secure: env.COOKIE_SECURE,
-    sameSite: "strict",
+    sameSite: env.COOKIE_SAME_SITE,
     maxAge: COOKIE_MAX_AGE_MS,
     path: "/",
   });
@@ -76,7 +76,7 @@ export async function meController(req: AuthenticatedRequest, res: Response) {
     res.cookie(CSRF_COOKIE_NAME, generateCsrfToken(), {
       httpOnly: false,
       secure: env.COOKIE_SECURE,
-      sameSite: "strict",
+      sameSite: env.COOKIE_SAME_SITE,
       maxAge: COOKIE_MAX_AGE_MS,
       path: "/",
     });

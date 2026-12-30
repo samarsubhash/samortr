@@ -10,4 +10,8 @@ export const env = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN ?? "7d",
   CLIENT_ORIGIN: process.env.CLIENT_ORIGIN ?? "http://localhost:5173",
   COOKIE_SECURE: process.env.COOKIE_SECURE === "true",
+  COOKIE_SAME_SITE: (process.env.COOKIE_SAME_SITE ?? "strict") as
+    | "strict"
+    | "lax"
+    | "none",
 };
