@@ -9,7 +9,11 @@ import type {
   UpdatePreferencesInput,
 } from "../validators/auth.validator.js";
 
-const SALT_ROUNDS = 12;
+const parsedRounds = Number.parseInt(process.env.BCRYPT_SALT_ROUNDS ?? "", 10);
+const SALT_ROUNDS =
+  Number.isFinite(parsedRounds) && parsedRounds >= 10 && parsedRounds <= 14
+    ? parsedRounds
+    : 12;
 
 export function signAuthToken(userId: string): string {
   if (!env.JWT_SECRET) {

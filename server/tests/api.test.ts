@@ -3,7 +3,7 @@ import request from "supertest";
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 
-// Set test secret before importing app/env
+/* Set test secret before importing app/env */
 process.env.JWT_SECRET = "test-jwt-secret-key-for-isolated-vitest-runs-only";
 process.env.NODE_ENV = "test";
 
@@ -199,5 +199,216 @@ describe("Notely API Integration Tests", () => {
       .send({ status: "completed" });
     expect(doneRes.status).toBe(200);
     expect(doneRes.body.data.task.status).toBe("completed");
+  });
+
+  /* ---- New CSRF + cross-user tests ---- */
+
+  it("rejects state-changing request without CSRF header", async () => {
+    const { cookies } = await registerAndAuth("Charlie", "charlie@example.com");
+
+    const noCsrf = await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", cookies)
+      .send({ title: "X" });  // no x-csrf-token header
+    expect(noCsrf.status).toBe(403);
+    expect(noCsrf.body.error.code).toBe("CSRF_INVALID");
+  });
+
+  it("rejects request with wrong CSRF token", async () => {
+    const { cookies, csrf: aliceCsrf } = await registerAndAuth("Alice", "alice@example.com");
+
+    const wrong = await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", cookies)
+      .set("x-csrf-token", "wrong-token-value")
+      .send({ title: "X" });
+    expect(wrong.status).toBe(403);
+    expect(wrong.body.error.code).toBe("CSRF_INVALID");
+  });
+
+  it("rejects request with mismatched CSRF token from another user", async () => {
+    const { cookies: aliceCookies, csrf: aliceCsrf } = await registerAndAuth("Alice", "alice@example.com");
+    const { csrf: bobCsrf } = await registerAndAuth("Bob", "bob@example.com");
+
+    const cross = await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", aliceCookies)
+      .set("x-csrf-token", bobCsrf)  // bob's token with alice's cookies
+      .send({ title: "X" });
+    expect(cross.status).toBe(403);
+    expect(cross.body.error.code).toBe("CSRF_INVALID");
+  });
+
+  it("blocks cross-user task deletion (task belongs to another user)", async () => {
+    const alice = await registerAndAuth("Alice", "alice@example.com");
+    const bob = await registerAndAuth("Bob", "bob@example.com");
+
+    const pageRes = await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "Alice's Page" });
+    const pageId = pageRes.body.data.page._id;
+
+    const taskRes = await request(app)
+      .post("/api/v1/tasks")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "Alice's Task", pageId });
+    const taskId = taskRes.body.data.task._id;
+
+    // Bob attempts to delete Alice's task — should return 404 (task not in bob's context)
+    const bobDelete = await request(app)
+      .delete(`/api/v1/tasks/${taskId}`)
+      .set("Cookie", bob.cookies)
+      .set("x-csrf-token", bob.csrf);
+    expect(bobDelete.status).toBe(404);
+    expect(bobDelete.body.error.code).toBe("TASK_NOT_FOUND");
+  });
+
+  it("blocks cross-user task update (task belongs to another user)", async () => {
+    const alice = await registerAndAuth("Alice", "alice@example.com");
+    const bob = await registerAndAuth("Bob", "bob@example.com");
+
+    const pageRes = await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "Alice's Page" });
+    const pageId = pageRes.body.data.page._id;
+
+    const taskRes = await request(app)
+      .post("/api/v1/tasks")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "Alice's Task", pageId });
+    const taskId = taskRes.body.data.task._id;
+
+    // Bob attempts to update Alice's task — should return 404
+    const bobUpdate = await request(app)
+      .patch(`/api/v1/tasks/${taskId}`)
+      .set("Cookie", bob.cookies)
+      .set("x-csrf-token", bob.csrf)
+      .send({ title: "Stale edit" });
+    expect(bobUpdate.status).toBe(404);
+    expect(bobUpdate.body.error.code).toBe("TASK_NOT_FOUND");
+  });
+
+  it("rejects moving a parent into its own grandchild (bidirectional cycle)", async () => {
+    const alice = await registerAndAuth("Alice", "alice@example.com");
+
+    const A = (await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "A" })).body.data.page._id;
+
+    const B = (await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "B", parentId: A })).body.data.page._id;
+
+    const C = (await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "C", parentId: B })).body.data.page._id;
+
+    // A is root, B child of A, C child of B → try moving A to have parent C
+    const moveAGrandchild = await request(app)
+      .patch(`/api/v1/pages/${A}/move`)
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ parentId: C });
+    expect(moveAGrandchild.status).toBe(400);
+    expect(moveAGrandchild.body.error.code).toBe("CIRCULAR_HIERARCHY");
+  });
+
+  it("restores child to root when parent is still trashed", async () => {
+    const alice = await registerAndAuth("Alice", "alice@example.com");
+
+    // Create structure: A → B
+    const A = (await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "A" })).body.data.page._id;
+
+    const B = (await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "B", parentId: A })).body.data.page._id;
+
+    // Trash A → cascades to B
+    await request(app)
+      .delete(`/api/v1/pages/${A}`)
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf);
+
+    // Now try restoring B only (not A)
+    const restoreB = await request(app)
+      .patch(`/api/v1/pages/${B}/restore`)
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf);
+    expect(restoreB.status).toBe(200);
+    // A is still trashed, so B becomes root (parentId null)
+    expect(restoreB.body.data.page.parentId).toBeNull();
+  });
+
+  it("trashes descendants when parent is trashed", async () => {
+    const alice = await registerAndAuth("Alice", "alice@example.com");
+
+    const A = (await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "A" })).body.data.page._id;
+
+    const B = (await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "B", parentId: A })).body.data.page._id;
+
+    const C = (await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "C", parentId: B })).body.data.page._id;
+
+    // Trash A → should also trash B and C
+    const trashed = await request(app)
+      .delete(`/api/v1/pages/${A}`)
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf);
+    expect(trashed.status).toBe(200);
+
+    // List all trashed pages
+    const list = await request(app)
+      .get("/api/v1/pages?trashed=true")
+      .set("Cookie", alice.cookies);
+    expect(list.body.data.pages).toHaveLength(3); // A, B, C
+  });
+
+  it("creates task with valid due date", async () => {
+    const alice = await registerAndAuth("Alice", "alice@example.com");
+
+    const pageId = (await request(app)
+      .post("/api/v1/pages")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "Test Page" })).body.data.page._id;
+
+    // Valid future date (within next 10 years)
+    const future = new Date();
+    future.setFullYear(future.getFullYear() + 5);
+    const validTask = await request(app)
+      .post("/api/v1/tasks")
+      .set("Cookie", alice.cookies)
+      .set("x-csrf-token", alice.csrf)
+      .send({ title: "Valid task", dueDate: future.toISOString(), pageId });
+    expect(validTask.status).toBe(201);
   });
 });

@@ -272,16 +272,31 @@ export async function restorePage(
   const descendants = await collectDescendantIds(ownerId, pageId);
   const idsToRestore = [page._id, ...descendants];
 
-  // If the parent is still trashed or missing, promote restored page to root
+  // Walk the ancestor chain; if any ancestor is still trashed or missing, promote to root
   let nextParentId = page.parentId;
   if (nextParentId) {
-    const parent = await Page.findOne({
-      _id: nextParentId,
-      ownerId,
-      deletedAt: null,
-    }).lean();
-    if (!parent) {
-      nextParentId = null;
+    let cursor: mongoose.Types.ObjectId | null = nextParentId;
+    const seen = new Set<string>([page._id.toString()]);
+    while (cursor) {
+      const cursorStr = cursor.toString();
+      if (seen.has(cursorStr)) {
+        nextParentId = null;
+        break;
+      }
+      seen.add(cursorStr);
+      const ancestor: { parentId: mongoose.Types.ObjectId | null } | null =
+        await Page.findOne({
+          _id: cursor,
+          ownerId,
+          deletedAt: null,
+        })
+          .select("parentId")
+          .lean();
+      if (!ancestor) {
+        nextParentId = null;
+        break;
+      }
+      cursor = ancestor.parentId;
     }
   }
 

@@ -48,7 +48,7 @@ export function requireAuth(
     req.userId = payload.sub;
     next();
   } catch {
-    next(new AppError(401, "UNAUTHORIZED", "Session expired. Please sign in again."));
+    next(new AppError(401, "UNAUTHORIZED", "Authentication required."));
   }
 }
 
