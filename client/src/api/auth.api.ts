@@ -1,5 +1,5 @@
 import type { ApiSuccess, ThemeMode, User } from "@/types";
-import { apiClient } from "./client";
+import { apiClient, setCsrfToken } from "./client";
 
 export interface RegisterPayload {
   name: string;
@@ -13,28 +13,40 @@ export interface LoginPayload {
   password: string;
 }
 
+interface AuthResponse {
+  user: User;
+  csrfToken?: string;
+}
+
 export async function registerApi(payload: RegisterPayload): Promise<User> {
-  const { data } = await apiClient.post<ApiSuccess<{ user: User }>>(
+  const { data } = await apiClient.post<ApiSuccess<AuthResponse>>(
     "/auth/register",
     payload
   );
+  if (data.data.csrfToken) setCsrfToken(data.data.csrfToken);
   return data.data.user;
 }
 
 export async function loginApi(payload: LoginPayload): Promise<User> {
-  const { data } = await apiClient.post<ApiSuccess<{ user: User }>>(
+  const { data } = await apiClient.post<ApiSuccess<AuthResponse>>(
     "/auth/login",
     payload
   );
+  if (data.data.csrfToken) setCsrfToken(data.data.csrfToken);
   return data.data.user;
 }
 
 export async function logoutApi(): Promise<void> {
-  await apiClient.post("/auth/logout");
+  try {
+    await apiClient.post("/auth/logout");
+  } finally {
+    setCsrfToken(null);
+  }
 }
 
 export async function getMeApi(): Promise<User> {
-  const { data } = await apiClient.get<ApiSuccess<{ user: User }>>("/auth/me");
+  const { data } = await apiClient.get<ApiSuccess<AuthResponse>>("/auth/me");
+  if (data.data.csrfToken) setCsrfToken(data.data.csrfToken);
   return data.data.user;
 }
 

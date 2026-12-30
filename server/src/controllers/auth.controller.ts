@@ -16,7 +16,7 @@ import {
 
 const COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-function setSessionCookies(res: Response, userId: string) {
+function setSessionCookies(res: Response, userId: string): string {
   const token = signAuthToken(userId);
   const csrfToken = generateCsrfToken();
 
@@ -35,33 +35,41 @@ function setSessionCookies(res: Response, userId: string) {
     maxAge: COOKIE_MAX_AGE_MS,
     path: "/",
   });
+
+  return csrfToken;
 }
 
 export async function registerController(req: Request, res: Response) {
   const user = await registerUser(req.body);
-  setSessionCookies(res, user._id.toString());
+  const csrfToken = setSessionCookies(res, user._id.toString());
 
   res.status(201).json({
     success: true,
-    data: { user: user.toJSON() },
+    data: { user: user.toJSON(), csrfToken },
     message: "Account created successfully.",
   });
 }
 
 export async function loginController(req: Request, res: Response) {
   const user = await loginUser(req.body);
-  setSessionCookies(res, user._id.toString());
+  const csrfToken = setSessionCookies(res, user._id.toString());
 
   res.status(200).json({
     success: true,
-    data: { user: user.toJSON() },
+    data: { user: user.toJSON(), csrfToken },
     message: "Signed in successfully.",
   });
 }
 
 export async function logoutController(_req: Request, res: Response) {
-  res.clearCookie(AUTH_COOKIE_NAME, { path: "/" });
-  res.clearCookie(CSRF_COOKIE_NAME, { path: "/" });
+  const cookieOpts = {
+    httpOnly: true,
+    secure: env.COOKIE_SECURE,
+    sameSite: env.COOKIE_SAME_SITE,
+    path: "/",
+  };
+  res.clearCookie(AUTH_COOKIE_NAME, cookieOpts);
+  res.clearCookie(CSRF_COOKIE_NAME, { ...cookieOpts, httpOnly: false });
 
   res.status(200).json({
     success: true,
@@ -72,8 +80,13 @@ export async function logoutController(_req: Request, res: Response) {
 
 export async function meController(req: AuthenticatedRequest, res: Response) {
   const user = await getCurrentUser(req.userId!);
-  if (!req.cookies?.[CSRF_COOKIE_NAME]) {
-    res.cookie(CSRF_COOKIE_NAME, generateCsrfToken(), {
+  let csrfToken =
+    typeof req.cookies?.[CSRF_COOKIE_NAME] === "string"
+      ? req.cookies[CSRF_COOKIE_NAME]
+      : "";
+  if (!csrfToken) {
+    csrfToken = generateCsrfToken();
+    res.cookie(CSRF_COOKIE_NAME, csrfToken, {
       httpOnly: false,
       secure: env.COOKIE_SECURE,
       sameSite: env.COOKIE_SAME_SITE,
@@ -84,7 +97,7 @@ export async function meController(req: AuthenticatedRequest, res: Response) {
 
   res.status(200).json({
     success: true,
-    data: { user: user.toJSON() },
+    data: { user: user.toJSON(), csrfToken },
   });
 }
 

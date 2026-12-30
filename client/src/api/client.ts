@@ -4,6 +4,12 @@ import type { ApiError } from "@/types";
 const CSRF_COOKIE_NAME = "notely_csrf";
 const CSRF_HEADER_NAME = "x-csrf-token";
 
+let inMemoryCsrfToken: string | null = null;
+
+export function setCsrfToken(token: string | null): void {
+  inMemoryCsrfToken = token;
+}
+
 function readCookie(name: string): string | null {
   if (typeof document === "undefined") return null;
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -22,7 +28,7 @@ export const apiClient = axios.create({
 apiClient.interceptors.request.use((config) => {
   const method = (config.method ?? "get").toUpperCase();
   if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS") {
-    const csrfToken = readCookie(CSRF_COOKIE_NAME);
+    const csrfToken = inMemoryCsrfToken ?? readCookie(CSRF_COOKIE_NAME);
     if (csrfToken) {
       config.headers.set(CSRF_HEADER_NAME, csrfToken);
     }
