@@ -78,9 +78,13 @@ Latest verified test results:
 - **Backend (`server/tests/api.test.ts`):** `13/13 passed` (auth, CSRF rejection, ownership isolation, cross-user task blocking, circular hierarchy & grandchild move prevention, cascading trash, orphan-safe restore, optimistic concurrency `409`, search isolation).
 - **Frontend (`client/src/test/components.test.tsx`):** `4/4 passed` (`LoginPage` validation, password visibility toggle, `GaugeBar` accessibility, `ThemeToggle`).
 
-## Screenshots / Demo
+## Screenshots
 
-- _Add light & dark mode screenshots or a short Loom/video demo link here before replying to the assessment email._
+### Light Mode — Warm Paper & Ink
+![Samortr Dashboard — Light Mode](docs/screenshots/dashboard-light.png)
+
+### Dark Mode — Obsidian Ink
+![Samortr Dashboard — Dark Mode](docs/screenshots/dashboard-dark.png)
 
 ## Code0 Usage Experience
 
